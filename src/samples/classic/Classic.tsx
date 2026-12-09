@@ -102,7 +102,7 @@ export default function Classic({ data, variant }: { data: Portfolio; variant: '
           {projects.map((p, i) => (
             <Reveal key={i} delay={i * 0.08}>
               <button className="c-project" onClick={() => setOpen(p)}>
-                {imageUrl(p.img1) ? <img src={imageUrl(p.img1)} alt="" /> : <span className="c-noimg" />}
+                {imageUrl(p.img1) ? <img src={imageUrl(p.img1)} alt="" loading="lazy" /> : <span className="c-noimg" />}
                 <h3>{p.title}</h3>
                 <p>{p.description}</p>
                 <small>{p.tags}</small>

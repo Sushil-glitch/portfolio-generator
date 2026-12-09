@@ -12,9 +12,23 @@ export default function Shared() {
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
+    let alive = true
     setFailed(false)
-    decodeShare(hash.slice(1)).then(setData, () => setFailed(true))
+    decodeShare(hash.slice(1)).then(
+      (next) => alive && setData(next),
+      () => alive && setFailed(true),
+    )
+    return () => {
+      alive = false
+    }
   }, [hash])
+
+  useEffect(() => {
+    if (!data) return
+    const before = document.title
+    document.title = data.name ? `${data.name} -- Portfolio` : getTemplate(id).title
+    return () => void (document.title = before)
+  }, [data, id])
 
   if (failed)
     return (

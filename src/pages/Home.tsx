@@ -107,10 +107,11 @@ function Steps() {
     const next = Math.max(0, Math.min(2, Math.floor(v * 3)))
     if (next === step) return
     setStep(next)
-    // Move the live sample to a matching section
+    // Move the live sample to a matching section without scrolling the outer page
     const page = frame.current?.contentDocument
-    page?.getElementById(['', 'm-about', 'm-projects'][next])?.scrollIntoView({ behavior: 'smooth' })
-    if (!next) frame.current?.contentWindow?.scrollTo({ top: 0, behavior: 'smooth' })
+    const targetId = ['', 'm-about', 'm-projects'][next]
+    const target = targetId ? page?.getElementById(targetId) : null
+    frame.current?.contentWindow?.scrollTo({ top: target ? target.offsetTop : 0, behavior: 'smooth' })
   })
 
   return (
@@ -152,7 +153,7 @@ function Reel() {
         <motion.div className="reel-track" style={{ x }}>
           {cards.map((c) => (
             <Link to={`/preview/${c.id}`} key={c.src} className="reel-item" style={{ background: '#1a1740' }}>
-              <img src={c.src} alt={c.title} width={768} height={960} />
+              <img src={c.src} alt={c.title} width={768} height={960} loading="lazy" />
               <h3>{c.title}</h3>
               <p>{c.text}</p>
             </Link>

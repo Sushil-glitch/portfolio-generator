@@ -16,6 +16,7 @@ class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
 export default function Stage({ children, camera = [0, 0, 9] }: { children: ReactNode; camera?: [number, number, number] }) {
   const host = useRef<HTMLDivElement>(null)
   const [visible, setVisible] = useState(true)
+  const [lost, setLost] = useState(false)
   const still = useReducedMotion()
 
   useEffect(() => {
@@ -24,15 +25,24 @@ export default function Stage({ children, camera = [0, 0, 9] }: { children: Reac
     return () => io.disconnect()
   }, [])
 
+  if (lost) return <div className="stage" aria-hidden="true"><div className="stage-fallback" /></div>
+
   return (
     <div ref={host} className="stage" aria-hidden="true">
       <Boundary>
         <Canvas
-          dpr={[1, 1.6]}
+          dpr={[1, 1.5]}
           camera={{ position: camera, fov: 42 }}
           frameloop={still ? 'demand' : visible ? 'always' : 'never'}
+          gl={{ antialias: true, powerPreference: 'high-performance' }}
           eventSource={document.documentElement}
           eventPrefix="client"
+          onCreated={({ gl }) => {
+            gl.domElement.addEventListener('webglcontextlost', (e) => {
+              e.preventDefault()
+              setLost(true)
+            }, { once: true })
+          }}
         >
           <Suspense fallback={null}>{children}</Suspense>
         </Canvas>

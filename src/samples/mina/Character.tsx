@@ -30,6 +30,7 @@ export default function Character() {
   const mouths = useRef<Record<string, THREE.Mesh | null>>({})
   const { gl, invalidate } = useThree()
   const hair = useMemo(() => new THREE.MeshStandardMaterial({ color: HAIR[0], roughness: 0.55, side: THREE.DoubleSide }), [])
+  useEffect(() => () => hair.dispose(), [hair])
   const s = useRef({ x: 0, y: 0, awake: false, last: 0, hover: 'rest' as Mood, mood: 'rest' as Mood, until: 0, blink: 3, colour: 0, drag: null as null | { x: number; y: number }, pull: { x: 0, y: 0 }, vel: { x: 0, y: 0 } })
   const clock = useThree((t) => t.clock)
 

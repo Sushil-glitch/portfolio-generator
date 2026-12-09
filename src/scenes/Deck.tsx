@@ -1,6 +1,6 @@
 import { useFrame, useThree } from '@react-three/fiber'
+import { useMotionValueEvent, type MotionValue } from 'motion/react'
 import { useEffect, useMemo, useRef } from 'react'
-import type { MotionValue } from 'motion/react'
 import * as THREE from 'three'
 import { cards } from '../lib/cards'
 
@@ -13,6 +13,10 @@ export default function Deck({ name, progress, onPick }: { name: string; progres
   const hovered = useRef(-1)
   const { viewport, invalidate } = useThree()
   const wide = viewport.aspect > 1.05
+  const targetPos = useMemo(() => new THREE.Vector3(), [])
+  const cardGeo = useMemo(() => new THREE.PlaneGeometry(2.7, 3.375), [])
+
+  useMotionValueEvent(progress, 'change', () => invalidate())
 
   const textures = useMemo(
     () =>
@@ -58,8 +62,18 @@ export default function Deck({ name, progress, onPick }: { name: string; progres
       }
       img.src = cards[i].src
     })
-    return () => void (alive = false)
+    return () => {
+      alive = false
+      document.body.style.cursor = ''
+    }
   }, [name, textures, invalidate])
+
+  useEffect(() => {
+    return () => {
+      cardGeo.dispose()
+      textures.forEach((t) => t.dispose())
+    }
+  }, [cardGeo, textures])
 
   useFrame(({ clock, pointer }) => {
     // 0 = fanned hand of cards, 1 = spinning ring
@@ -73,7 +87,8 @@ export default function Deck({ name, progress, onPick }: { name: string; progres
       const a = (i / cards.length) * Math.PI * 2 + spin
       const ring = { x: Math.sin(a) * 3.6, y: Math.sin(a * 2) * 0.15 + lift * 0.3, z: Math.cos(a) * 3.6 - 2.4, ry: a, rz: 0 }
       const mix = (k: keyof typeof fan) => THREE.MathUtils.lerp(fan[k], ring[k], p)
-      m.position.lerp({ x: mix('x'), y: mix('y'), z: mix('z') } as THREE.Vector3, 0.12)
+      targetPos.set(mix('x'), mix('y'), mix('z'))
+      m.position.lerp(targetPos, 0.12)
       m.rotation.y += (mix('ry') - m.rotation.y) * (p > 0.98 ? 1 : 0.12)
       m.rotation.z += (mix('rz') - m.rotation.z) * 0.12
     })
@@ -91,6 +106,7 @@ export default function Deck({ name, progress, onPick }: { name: string; progres
       {cards.map((t, i) => (
         <mesh
           key={t.src}
+          geometry={cardGeo}
           ref={(el) => void (refs.current[i] = el)}
           onPointerOver={(e) => {
             e.stopPropagation()
@@ -109,7 +125,6 @@ export default function Deck({ name, progress, onPick }: { name: string; progres
             onPick(t.id)
           }}
         >
-          <planeGeometry args={[2.7, 3.375]} />
           <meshBasicMaterial map={textures[i]} transparent alphaTest={0.5} side={THREE.DoubleSide} toneMapped={false} />
         </mesh>
       ))}

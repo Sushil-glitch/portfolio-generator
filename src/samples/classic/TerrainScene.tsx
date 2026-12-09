@@ -1,9 +1,10 @@
 import { useFrame } from '@react-three/fiber'
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 
 export default function TerrainScene() {
-  const geo = useMemo(() => new THREE.PlaneGeometry(40, 28, 80, 56), [])
+  const geo = useMemo(() => new THREE.PlaneGeometry(40, 28, 60, 42), [])
+  useEffect(() => () => geo.dispose(), [geo])
   useFrame(({ clock, camera, pointer }) => {
     const t = clock.elapsedTime
     const pos = geo.attributes.position as THREE.BufferAttribute

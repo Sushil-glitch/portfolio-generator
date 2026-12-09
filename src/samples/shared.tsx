@@ -37,7 +37,17 @@ export function ProjectDialog({ project, onClose }: { project: Project | null; o
             <p>{project.description}</p>
             <small>{[project.category, project.tags].filter(Boolean).join(' | ')}</small>
             {link && <a href={link} target="_blank" rel="noreferrer">Open live project</a>}
-            {images.map((src, i) => <img key={i} src={src} alt={`${project.title} picture ${i + 1}`} onError={(e) => BACKUP[src!] && (e.currentTarget.src = BACKUP[src!])} />)}
+            {images.map((src, i) => (
+              <img
+                key={i}
+                src={src}
+                alt={`${project.title} picture ${i + 1}`}
+                onError={(e) => {
+                  const backup = BACKUP[src!]
+                  if (backup && !e.currentTarget.src.endsWith(backup)) e.currentTarget.src = backup
+                }}
+              />
+            ))}
           </motion.div>
         </motion.div>
       )}

@@ -37,14 +37,19 @@ function List<T extends Record<string, string>>({ items, blank, noun, fields, on
 /** Shrink uploads so they fit in browser storage. */
 async function resize(file: File, max = 900): Promise<string> {
   const img = await createImageBitmap(file)
-  const scale = Math.min(1, max / Math.max(img.width, img.height))
-  const c = document.createElement('canvas')
-  c.width = img.width * scale
-  c.height = img.height * scale
-  const g = c.getContext('2d')!
-  // Keep transparency for cut-out portraits
-  g.drawImage(img, 0, 0, c.width, c.height)
-  return c.toDataURL('image/webp', 0.78)
+  try {
+    const scale = Math.min(1, max / Math.max(img.width, img.height))
+    const c = document.createElement('canvas')
+    c.width = Math.max(1, Math.round(img.width * scale))
+    c.height = Math.max(1, Math.round(img.height * scale))
+    const g = c.getContext('2d')
+    if (!g) throw new Error('canvas unavailable')
+    // Keep transparency for cut-out portraits
+    g.drawImage(img, 0, 0, c.width, c.height)
+    return c.toDataURL('image/webp', 0.78)
+  } finally {
+    img.close()
+  }
 }
 
 function Picture({ label, value, onChange, onError }: { label: string; value: string; onChange: (v: string) => void; onError: () => void }) {
@@ -122,6 +127,7 @@ export default function Builder() {
     if (!confirm('Replace everything with the sample content?')) return
     clearDraft()
     edited.current = false
+    setSaved(true)
     setData(template.demo)
     setSkills(template.demo.skills.join(', '))
   }
@@ -129,7 +135,13 @@ export default function Builder() {
   const badImage = () => setToast('That picture could not be read. Try a JPG or PNG.')
 
   async function share() {
-    const url = `${location.origin}/p/${template.id}#${await encodeShare(data)}`
+    let url: string
+    try {
+      url = `${location.origin}/p/${template.id}#${await encodeShare(data)}`
+    } catch {
+      setToast('Could not create share link in this browser.')
+      return
+    }
     try {
       await navigator.clipboard.writeText(url)
       setToast(JSON.stringify(data).includes('data:image') ? 'Link copied. Uploaded pictures are not included in links.' : 'Link copied')
@@ -139,11 +151,12 @@ export default function Builder() {
   }
 
   function download() {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
     const a = document.createElement('a')
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
+    a.href = url
     a.download = 'portfolio.json'
     a.click()
-    URL.revokeObjectURL(a.href)
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
   async function restore(e: ChangeEvent<HTMLInputElement>) {

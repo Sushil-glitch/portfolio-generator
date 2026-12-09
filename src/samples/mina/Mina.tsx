@@ -1,5 +1,5 @@
-import { motion, useScroll, useTransform, type MotionValue } from 'motion/react'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from 'motion/react'
+import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { mina, type Portfolio, type Project } from '../../lib/data'
 import { imageUrl } from '../../lib/storage'
 import { BACKUP, DECOR, GIFS } from './assets'
@@ -47,6 +47,7 @@ function Hero({ data }: { data: Portfolio }) {
     const span = word.current!
     const h1 = span.parentElement!
     const fit = () => {
+      if (!span.offsetWidth) return
       h1.style.setProperty('--fit', '1')
       h1.style.setProperty('--fit', String(Math.min(1, (h1.clientWidth - 24) / span.offsetWidth)))
     }
@@ -90,13 +91,10 @@ function Hero({ data }: { data: Portfolio }) {
 
 function Marquee({ images }: { images: string[] }) {
   const ref = useRef<HTMLElement>(null)
-  const [offset, setOffset] = useState(0)
-  useEffect(() => {
-    const onScroll = () => ref.current && setOffset((window.innerHeight - ref.current.getBoundingClientRect().top) * 0.3)
-    onScroll()
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
+  const still = useReducedMotion()
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] })
+  const xForward = useTransform(scrollYProgress, [0, 1], [-200, 320])
+  const xReverse = useTransform(scrollYProgress, [0, 1], [200, -320])
 
   const half = images.length === 21 ? 11 : Math.ceil(images.length / 2)
   const rows = [images.slice(0, half), images.slice(half)]
@@ -107,11 +105,11 @@ function Marquee({ images }: { images: string[] }) {
         // A student with only a few pictures still needs a full row
         const filled = Array.from({ length: Math.max(row.length, 8) }, (_, i) => row[i % row.length])
         return (
-          <div key={r} className="m-row" style={{ transform: `translateX(${r ? -(offset - 200) : offset - 200}px)` }}>
+          <motion.div key={r} className="m-row" style={still ? undefined : { x: r ? xReverse : xForward }}>
             {[...filled, ...filled, ...filled].map((src, i) => (
               <Img key={i} src={src} />
             ))}
-          </div>
+          </motion.div>
         )
       })}
     </section>

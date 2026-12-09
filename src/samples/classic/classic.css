@@ -36,7 +36,10 @@
 .cl footer{text-align:center;padding-bottom:140px}.cl footer .c-buttons{justify-content:center}
 .cl-paper .c-box,.cl-paper .c-project{border:2px solid var(--ink);box-shadow:6px 6px 0 var(--ink)}
 @media (max-width:800px){
-  .c-nav button{font-size:.8rem}.c-nav b{font-size:1rem}
+  .c-nav{flex-wrap:wrap;gap:10px 16px}.c-nav button{font-size:.8rem}.c-nav b{font-size:1rem}
   .cl-paper .c-hero{flex-direction:column-reverse;justify-content:center}.cl-paper .c-art{width:min(340px,90%)}
   .cl:not(.cl-paper) .c-hero{align-items:flex-end}
+}
+@media (prefers-reduced-motion:reduce){
+  .c-buttons>*:hover,.cl .c-project:hover{transform:none}
 }

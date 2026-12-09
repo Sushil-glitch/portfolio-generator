@@ -397,11 +397,12 @@ export function startPortrait() {
 
     (async () => {
       const base = await load('rest');
-      if (!base) return;
+      if (!base || stopped) return;
       upload('rest', base); hitMap(base);
-      document.getElementById('faceFallback').style.visibility = 'hidden';
+      const fallbackEl = document.getElementById('faceFallback');
+      if (fallbackEl) fallbackEl.style.visibility = 'hidden';
       ready = true; tStart = performance.now(); requestAnimationFrame(frame);
-      const take = async n => { const img = await load(n); if (img) upload(n, img); };
+      const take = async n => { if (stopped) return; const img = await load(n); if (img && !stopped) upload(n, img); };
       await take('closed'); await take('half');
       const names = Object.keys(IDS).filter(n => !['rest', 'closed', 'half'].includes(n));
       let i = 0;
