@@ -1,20 +1,12 @@
-import { motion, useMotionValueEvent, useScroll, useTransform } from 'motion/react'
-import { lazy, Suspense, useRef, useState } from 'react'
+import { motion, useScroll, useTransform } from 'motion/react'
+import { lazy, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Nav from '../components/Nav'
-import LiveFrame from '../components/LiveFrame'
 import Stage from '../components/Stage'
-import { cards } from '../lib/cards'
-import { getTemplate } from '../templates/registry'
+import { getTemplate, templates, type Template } from '../templates/registry'
 import { loadDraft, saveDraft } from '../lib/storage'
 
 const Deck = lazy(() => import('../scenes/Deck'))
-
-const steps = [
-  ['Try a sample', 'Open one full screen and play with it before you commit.'],
-  ['Add your work', 'Type your story and add your projects. The page updates as you type.'],
-  ['Share one link', 'Copy a link and put it on your resume or LinkedIn profile.'],
-]
 
 const roles = ['Web developers', 'UI designers', 'Data analysts', 'Game makers', 'ML students', 'Robotics teams', 'Researchers', 'App builders']
 
@@ -98,67 +90,78 @@ function Marquee() {
   )
 }
 
-function Steps() {
-  const ref = useRef<HTMLElement>(null)
-  const frame = useRef<HTMLIFrameElement>(null)
-  const [step, setStep] = useState(0)
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] })
-  useMotionValueEvent(scrollYProgress, 'change', (v) => {
-    const next = Math.max(0, Math.min(2, Math.floor(v * 3)))
-    if (next === step) return
-    setStep(next)
-    // Move the live sample to a matching section without scrolling the outer page
-    const page = frame.current?.contentDocument
-    const targetId = ['', 'm-about', 'm-projects'][next]
-    const target = targetId ? page?.getElementById(targetId) : null
-    frame.current?.contentWindow?.scrollTo({ top: target ? target.offsetTop : 0, behavior: 'smooth' })
-  })
+function FlipCard({ t }: { t: Template }) {
+  const [flipped, setFlipped] = useState(false)
+  const toggle = () => setFlipped((f) => !f)
 
   return (
-    <section className="steps" ref={ref}>
-      <div className="steps-pin">
-        <div>
-          <h2>From blank page to live link</h2>
-          <ol>
-            {steps.map(([title, text], i) => (
-              <li key={title} className={i === step ? 'on' : ''}>
-                <b>{i + 1}</b>
-                <div>
-                  <h3>{title}</h3>
-                  <p>{text}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
+    <div className={`flip-card${flipped ? ' is-flipped' : ''}`}>
+      <div
+        className="flip-inner"
+        role="button"
+        tabIndex={0}
+        aria-pressed={flipped}
+        aria-label={`${t.name} (${t.kind}) sample card. ${flipped ? 'Showing output details. Activate to flip front.' : 'Activate to flip and view output.'}`}
+        onClick={toggle}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault()
+            toggle()
+          }
+        }}
+      >
+        <div className="flip-face flip-front">
+          <div className="flip-shot">
+            <img src={`/thumbs/${t.id}-hero.jpg`} alt={`${t.name} portfolio preview`} width={768} height={960} loading="lazy" />
+            <span className="flip-badge">{t.kind}</span>
+          </div>
+          <div className="flip-meta">
+            <div>
+              <h3>{t.name}</h3>
+              <p>{t.demo.role}</p>
+            </div>
+            <span className="flip-hint">Click to flip</span>
+          </div>
         </div>
-        <div className="device">
-          <div className="device-bar"><i /><i /><i /><span>your-portfolio</span></div>
-          <div className="device-screen">
-            <LiveFrame ref={frame} src="/frame/mina?demo" title="Mina sample portfolio" />
+
+        <div className="flip-face flip-back">
+          <div className="flip-back-top">
+            <span className="flip-badge">{t.kind} Output</span>
+            <span className="flip-hint">Flip back</span>
+          </div>
+          <h3>{t.demo.name}</h3>
+          <p className="flip-role">{t.demo.role} · {t.demo.location}</p>
+          <p className="flip-pitch">{t.pitch}</p>
+          <div className="flip-tags">
+            {t.demo.skills.slice(0, 4).map((s) => (
+              <span key={s}>{s}</span>
+            ))}
+          </div>
+          <small className="flip-good">Best for: {t.goodFor}</small>
+          <div className="flip-actions" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+            <Link to={`/preview/${t.id}`} className="btn btn-sun">Live output</Link>
+            <Link to={`/build/${t.id}`} className="btn btn-line">Use design</Link>
           </div>
         </div>
       </div>
-    </section>
+    </div>
   )
 }
 
-function Reel() {
-  const ref = useRef<HTMLElement>(null)
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] })
-  const x = useTransform(scrollYProgress, (v) => `calc(${-v * 100}% + ${v * 100}vw)`)
+function Works() {
   return (
-    <section className="reel" ref={ref}>
-      <div className="reel-pin">
-        <h2>Keep scrolling to tour the samples</h2>
-        <motion.div className="reel-track" style={{ x }}>
-          {cards.map((c) => (
-            <Link to={`/preview/${c.id}`} key={c.src} className="reel-item" style={{ background: '#1a1740' }}>
-              <img src={c.src} alt={c.title} width={768} height={960} loading="lazy" />
-              <h3>{c.title}</h3>
-              <p>{c.text}</p>
-            </Link>
-          ))}
-        </motion.div>
+    <section className="works" id="works">
+      <div className="works-head">
+        <div>
+          <span className="works-eyebrow">Our works &amp; samples</span>
+          <h2>Click any card to flip &amp; inspect the output</h2>
+        </div>
+        <Link to="/samples" className="btn btn-ink">View all samples</Link>
+      </div>
+      <div className="works-grid">
+        {templates.map((t) => (
+          <FlipCard key={t.id} t={t} />
+        ))}
       </div>
     </section>
   )
@@ -171,8 +174,7 @@ export default function Home() {
       <main>
         <Hero />
         <Marquee />
-        <Steps />
-        <Reel />
+        <Works />
         <section className="finale">
           <motion.h2 initial={{ scale: 0.7, opacity: 0 }} whileInView={{ scale: 1, opacity: 1 }} viewport={{ once: true }} transition={{ type: 'spring', stiffness: 90, damping: 14 }}>
             Placement season will not wait
