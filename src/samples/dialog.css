@@ -1,0 +1,5 @@
+.dlg{position:fixed;inset:0;z-index:60;background:#000b;display:grid;place-items:center;padding:16px}
+.dlg>div{width:min(720px,100%);max-height:88vh;overflow:auto;background:#fff;color:#15131f;border-radius:24px;padding:28px;display:grid;gap:12px;font-family:'Manrope Variable',sans-serif}
+.dlg h3{font-size:2rem;line-height:1.1}.dlg img{width:100%;border-radius:14px}
+.dlg button{justify-self:end;border:2px solid #15131f;background:none;color:#15131f;border-radius:99px;padding:4px 16px;font-weight:700;cursor:pointer}
+.dlg a{justify-self:start;background:#15131f;color:#fff;border-radius:99px;padding:10px 20px;text-decoration:none;font-weight:700}
