@@ -1,42 +1,48 @@
-import { motion, useMotionValue, useSpring } from 'motion/react'
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { Template } from '../templates/registry'
-import LiveFrame from './LiveFrame'
 
-/** A sample window that shows a fast poster first and mounts the live iframe on hover/focus. */
-export default function TemplateCard({ t }: { t: Template }) {
-  const [live, setLive] = useState(false)
-  const rx = useSpring(useMotionValue(0), { stiffness: 160, damping: 16 })
-  const ry = useSpring(useMotionValue(0), { stiffness: 160, damping: 16 })
+/** Portfolio template card with window chrome, persona details, and quick-preview action. */
+export default function TemplateCard({
+  t,
+  featured = false,
+  onQuickPreview,
+}: {
+  t: Template
+  featured?: boolean
+  onQuickPreview: (t: Template) => void
+}) {
   return (
-    <motion.div className="tcard" initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }}>
-      <motion.div
-        className="tcard-shot"
-        style={{ rotateX: rx, rotateY: ry, background: '#0c0c0c' }}
-        onPointerEnter={() => setLive(true)}
-        onFocus={() => setLive(true)}
-        onPointerMove={(e) => {
-          const r = e.currentTarget.getBoundingClientRect()
-          ry.set(((e.clientX - r.left) / r.width - 0.5) * 12)
-          rx.set(-((e.clientY - r.top) / r.height - 0.5) * 12)
-        }}
-        onPointerLeave={() => {
-          rx.set(0)
-          ry.set(0)
-        }}
-      >
-        <img src={`/thumbs/${t.id}-hero.jpg`} alt={`${t.name} sample`} loading="lazy" />
-        {live && <LiveFrame src={`/frame/${t.id}?demo`} title={`${t.name} sample`} />}
-        <Link to={`/preview/${t.id}`} aria-label={`Preview ${t.name}`} />
-      </motion.div>
-      <h3>{t.name}<span className="kind">{t.kind}</span></h3>
-      <p>{t.pitch}</p>
-      <small>Good for: {t.goodFor}</small>
-      <div className="tcard-actions">
-        <Link to={`/build/${t.id}`} className="btn btn-ink">Use this design</Link>
-        <Link to={`/preview/${t.id}`} className="btn btn-line">Preview</Link>
+    <article className={`tcard${featured ? ' tcard-featured' : ''}`}>
+      <div className="tcard-media">
+        <div className="tcard-bar" aria-hidden="true">
+          <i /><i /><i />
+          <span>folio.studio/{t.id}</span>
+        </div>
+        <Link to={`/preview/${t.id}`} className="tcard-shot" aria-label={`Open full screen preview of ${t.name}`}>
+          <img src={`/thumbs/${t.id}-hero.jpg`} alt={`${t.name} (${t.kind}) portfolio preview`} width={768} height={960} loading={featured ? 'eager' : 'lazy'} />
+          <span className="tcard-overlay">Open full screen ↗</span>
+        </Link>
       </div>
-    </motion.div>
+
+      <div className="tcard-body">
+        <div className="tcard-top">
+          <h3>{t.name}</h3>
+          <span className={`kind kind-${t.kind.toLowerCase()}`}>{t.kind}</span>
+        </div>
+        <p className="tcard-persona">{t.demo.name} · {t.demo.role}</p>
+        <p className="tcard-pitch">{t.pitch}</p>
+        <div className="tcard-skills" aria-label="Sample skills">
+          {t.demo.skills.slice(0, 4).map((s) => (
+            <span key={s}>{s}</span>
+          ))}
+        </div>
+        <small className="tcard-good">Best for: {t.goodFor}</small>
+        <div className="tcard-actions">
+          <Link to={`/build/${t.id}`} className="btn btn-ink">Use this design</Link>
+          <button type="button" className="btn btn-line" onClick={() => onQuickPreview(t)}>Quick preview</button>
+          <Link to={`/preview/${t.id}`} className="tcard-full">Full screen</Link>
+        </div>
+      </div>
+    </article>
   )
 }
