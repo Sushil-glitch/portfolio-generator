@@ -21,9 +21,16 @@ export function contactLinks(d: Portfolio): [string, string][] {
 export function ProjectDialog({ project, onClose }: { project: Project | null; onClose: () => void }) {
   useEffect(() => {
     if (!project) return
+    const prevFocus = document.activeElement as HTMLElement | null
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
     const key = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', key)
-    return () => window.removeEventListener('keydown', key)
+    return () => {
+      window.removeEventListener('keydown', key)
+      document.body.style.overflow = prevOverflow
+      prevFocus?.focus?.()
+    }
   }, [project, onClose])
   const images = project ? [project.img3, project.img1, project.img2].map(imageUrl).filter(Boolean) : []
   const link = project && safeUrl(project.link)

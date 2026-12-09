@@ -1,4 +1,4 @@
-import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from 'motion/react'
+import { motion, useReducedMotion, useScroll, useTransform, type MotionStyle, type MotionValue } from 'motion/react'
 import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { mina, type Portfolio, type Project } from '../../lib/data'
 import { imageUrl } from '../../lib/storage'
@@ -62,7 +62,7 @@ function Hero({ data }: { data: Portfolio }) {
       <FadeIn y={-20}>
         <nav className="m-nav">
           <button onClick={go('m-about')}>About</button>
-          <button onClick={go('m-services')}>Price</button>
+          <button onClick={go('m-services')}>Services</button>
           <button onClick={go('m-projects')}>Projects</button>
           <button onClick={go('m-contact')}>Contact</button>
         </nav>
@@ -190,7 +190,7 @@ function Card({ project, index, total, progress, onOpen }: { project: Project; i
   const shot = (src: string, cls: string) => (imageUrl(src) ? <Img className={cls} src={imageUrl(src)!} /> : <div className={`${cls} m-empty`} />)
   return (
     <div className="m-slot">
-      <motion.article className="m-card" style={{ scale, '--i': index } as never}>
+      <motion.article className="m-card" style={{ scale, '--i': index } as MotionStyle & { '--i': number }}>
         <header>
           <span className="m-num">{String(index + 1).padStart(2, '0')}</span>
           <div>

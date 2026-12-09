@@ -54,21 +54,36 @@ export function clearDraft() {
   }
 }
 
-/** Share links keep the whole portfolio in the URL, so no server is needed. */
-export async function encodeShare(data: Portfolio): Promise<string> {
-  // Uploaded pictures are too big for a URL, so only addresses are kept
-  const json = JSON.stringify(data, (_, v) => (typeof v === 'string' && v.startsWith('data:') ? '' : v))
-  const stream = new Blob([json]).stream().pipeThrough(new CompressionStream('gzip'))
-  const bytes = new Uint8Array(await new Response(stream).arrayBuffer())
+const toBase64Url = (bytes: Uint8Array) => {
   let bin = ''
   bytes.forEach((b) => (bin += String.fromCharCode(b)))
   return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }
 
+const fromBase64Url = (code: string) => {
+  const bin = atob(code.replace(/-/g, '+').replace(/_/g, '/'))
+  return Uint8Array.from(bin, (c) => c.charCodeAt(0))
+}
+
+/** Share links keep the whole portfolio in the URL, so no server is needed. */
+export async function encodeShare(data: Portfolio): Promise<string> {
+  // Uploaded pictures are too big for a URL, so only addresses are kept
+  const json = JSON.stringify(data, (_, v) => (typeof v === 'string' && v.startsWith('data:') ? '' : v))
+  if (typeof CompressionStream !== 'undefined') {
+    const stream = new Blob([json]).stream().pipeThrough(new CompressionStream('gzip'))
+    return toBase64Url(new Uint8Array(await new Response(stream).arrayBuffer()))
+  }
+  return `u.${toBase64Url(new TextEncoder().encode(json))}`
+}
+
 export async function decodeShare(code: string): Promise<Portfolio> {
   if (!code) throw new Error('empty link')
-  const bin = atob(code.replace(/-/g, '+').replace(/_/g, '/'))
-  const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0))
+  if (code.startsWith('u.')) {
+    const json = new TextDecoder().decode(fromBase64Url(code.slice(2)))
+    return normalise(JSON.parse(json))
+  }
+  if (typeof DecompressionStream === 'undefined') throw new Error('gzip unsupported')
+  const bytes = fromBase64Url(code)
   const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
   return normalise(JSON.parse(await new Response(stream).text()))
 }

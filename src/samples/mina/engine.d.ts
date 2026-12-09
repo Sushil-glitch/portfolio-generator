@@ -1,1 +1,1 @@
-export function startPortrait(): () => void
+export function startPortrait(root: HTMLElement | null, onFail?: () => void): () => void

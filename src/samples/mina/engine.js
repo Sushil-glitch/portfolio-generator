@@ -1,9 +1,10 @@
 // The engine between the markers is the one from the design brief. The only edit: "default=1"
 // is removed from the image address. The wrapper lets React stop it when the page changes.
-export function startPortrait() {
+export function startPortrait(root, onFail) {
   const controller = new AbortController()
   let stopped = false
   const timer = setTimeout(() => {
+    if (!root) return void onFail?.()
     const addEventListener = (type, fn, opts) => window.addEventListener(type, fn, { ...opts, signal: controller.signal })
     const requestAnimationFrame = (fn) => (stopped ? 0 : window.requestAnimationFrame(fn))
 // ---- begin ----
@@ -25,10 +26,10 @@ export function startPortrait() {
     const OVER = 1.7, N = 72, M = N + 1, SPAN = OVER / N, ORIGIN = .5 - OVER / 2;
     const WOBBLE = 2.3 * 2 * Math.PI, REACH = .085 / SPAN, C = REACH * WOBBLE, GAMMA = 2 * .14 * WOBBLE, NU = .2 * C;
 
-    const wrap = document.getElementById('magnetWrap'), canvas = document.getElementById('faceGl'), layer = document.getElementById('faceProps');
-    const fly = document.getElementById('faceFly'), hand = document.getElementById('faceHand');
-    const gl = canvas.getContext('webgl', {alpha: true, premultipliedAlpha: true, antialias: true});
-    if (!gl) return;
+    const wrap = root, canvas = root.querySelector('.face-gl'), layer = root.querySelector('.face-props');
+    const fly = root.querySelector('.face-fly'), hand = root.querySelector('.face-hand');
+    const gl = canvas?.getContext('webgl', {alpha: true, premultipliedAlpha: true, antialias: true});
+    if (!gl) { onFail?.(); return; }
     window.__faceEngine = true;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -397,13 +398,14 @@ export function startPortrait() {
 
     (async () => {
       const base = await load('rest');
-      if (!base || stopped) return;
+      if (stopped) return;
+      if (!base) { onFail?.(); return; }
       upload('rest', base); hitMap(base);
-      const fallbackEl = document.getElementById('faceFallback');
+      const fallbackEl = root.querySelector('.face-fallback');
       if (fallbackEl) fallbackEl.style.visibility = 'hidden';
       ready = true; tStart = performance.now(); requestAnimationFrame(frame);
-      const take = async n => { if (stopped) return; const img = await load(n); if (img && !stopped) upload(n, img); };
-      await take('closed'); await take('half');
+      const take = async n => { if (stopped) return false; const img = await load(n); if (!img || stopped) return false; upload(n, img); return true; };
+      if (!(await take('closed')) || !(await take('half'))) { onFail?.(); return; }
       const names = Object.keys(IDS).filter(n => !['rest', 'closed', 'half'].includes(n));
       let i = 0;
       await Promise.all(Array.from({length: 6}, async () => { while (i < names.length) await take(names[i++]); }));
