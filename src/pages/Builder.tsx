@@ -75,7 +75,7 @@ export default function Builder() {
   const template = getTemplate(useParams().id)
   const frame = useRef<HTMLIFrameElement>(null)
   const [device, setDevice] = useState<'Desktop' | 'Phone'>('Desktop')
-  const [data, setData] = useState<Portfolio>(() => loadDraft(template.demo))
+  const [data, setData] = useState<Portfolio>(() => loadDraft(template.demo, template.id))
   const nav = useNavigate()
   const edited = useRef(false)
   const [skills, setSkills] = useState(() => data.skills.join(', '))
@@ -98,15 +98,16 @@ export default function Builder() {
   }, [])
 
   useEffect(() => {
-    // Nothing is saved until the student changes something, so each design shows its own sample
-    if (edited.current) setSaved(saveDraft(data))
-  }, [data])
-  // Switching designs before editing shows the new design's sample content
+    // Nothing is saved until the student changes something, so each design keeps its own sample
+    if (edited.current) setSaved(saveDraft(data, template.id))
+  }, [data, template.id])
+  // Switching designs loads that design's own draft (or sample + typed student name)
   useEffect(() => {
-    if (edited.current) return void send()
-    const next = loadDraft(template.demo)
+    edited.current = false
+    const next = loadDraft(template.demo, template.id)
     setData(next)
     setSkills(next.skills.join(', '))
+    send()
   }, [template])
   useEffect(() => {
     if (!toast) return
@@ -125,7 +126,7 @@ export default function Builder() {
   }
   function reset() {
     if (!confirm('Replace everything with the sample content?')) return
-    clearDraft()
+    clearDraft(template.id)
     edited.current = false
     setSaved(true)
     setData(template.demo)

@@ -3,8 +3,8 @@ import { lazy, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Nav from '../components/Nav'
 import Stage from '../components/Stage'
-import { getTemplate, templates, type Template } from '../templates/registry'
-import { loadDraft, saveDraft } from '../lib/storage'
+import { templates, type Template } from '../templates/registry'
+import { saveStudentName } from '../lib/storage'
 
 const Deck = lazy(() => import('../scenes/Deck'))
 
@@ -35,7 +35,7 @@ function Hero() {
   const ringOpacity = useTransform(scrollYProgress, [0.42, 0.6], [0, 1])
 
   const start = (id = 'mina') => {
-    if (name.trim()) saveDraft({ ...loadDraft(getTemplate(id).demo), name: name.trim() })
+    if (name.trim()) saveStudentName(name)
     nav(`/build/${id}`)
   }
 

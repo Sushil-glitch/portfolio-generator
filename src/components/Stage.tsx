@@ -1,4 +1,4 @@
-import { Canvas } from '@react-three/fiber'
+import { Canvas, useThree } from '@react-three/fiber'
 import { useReducedMotion } from 'motion/react'
 import { Component, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 
@@ -12,7 +12,17 @@ class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   }
 }
 
-/** Canvas wrapper: pauses off screen, respects reduced motion, survives missing WebGL. */
+function EventGate({ visible }: { visible: boolean }) {
+  const { events, setEvents } = useThree()
+  useEffect(() => {
+    setEvents({ enabled: visible })
+    if (visible) events.connect?.(document.documentElement)
+    else events.disconnect?.()
+  }, [visible, events, setEvents])
+  return null
+}
+
+/** Canvas wrapper: pauses off screen, disables offscreen pointer events, respects reduced motion. */
 export default function Stage({ children, camera = [0, 0, 9] }: { children: ReactNode; camera?: [number, number, number] }) {
   const host = useRef<HTMLDivElement>(null)
   const [visible, setVisible] = useState(true)
@@ -44,6 +54,7 @@ export default function Stage({ children, camera = [0, 0, 9] }: { children: Reac
             }, { once: true })
           }}
         >
+          <EventGate visible={visible} />
           <Suspense fallback={null}>{children}</Suspense>
         </Canvas>
       </Boundary>

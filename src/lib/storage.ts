@@ -4,7 +4,8 @@
  */
 import { mina, type Portfolio } from './data'
 
-const KEY = 'folio.draft.v4'
+const DRAFT_PREFIX = 'folio.draft.v5.'
+const STUDENT_KEY = 'folio.student.v1'
 
 /** Fill in anything missing or malformed so imported data can never crash a template. */
 export function normalise(input: unknown, base: Portfolio = mina): Portfolio {
@@ -27,28 +28,52 @@ export function normalise(input: unknown, base: Portfolio = mina): Portfolio {
   return out as Portfolio
 }
 
-/** The student's saved work, or the sample's content if they have not edited anything yet. */
-export function loadDraft(fallback: Portfolio): Portfolio {
+export function saveStudentName(name: string) {
   try {
-    const raw = localStorage.getItem(KEY)
-    return raw ? normalise(JSON.parse(raw), fallback) : fallback
+    const trimmed = name.trim()
+    if (trimmed) localStorage.setItem(STUDENT_KEY, trimmed)
+    else localStorage.removeItem(STUDENT_KEY)
   } catch {
-    return fallback
+    /* storage is blocked */
   }
 }
 
-export function saveDraft(data: Portfolio): boolean {
+function loadStudentName(): string {
   try {
-    localStorage.setItem(KEY, JSON.stringify(data))
+    return localStorage.getItem(STUDENT_KEY)?.trim() || ''
+  } catch {
+    return ''
+  }
+}
+
+/** The student's saved work for this design, or this design's sample with any typed name applied. */
+export function loadDraft(fallback: Portfolio, templateId = 'mina'): Portfolio {
+  try {
+    const raw = localStorage.getItem(DRAFT_PREFIX + templateId)
+    if (raw) return normalise(JSON.parse(raw), fallback)
+  } catch {
+    /* ignore malformed draft */
+  }
+  const studentName = loadStudentName()
+  return studentName ? { ...fallback, name: studentName } : fallback
+}
+
+export function saveDraft(data: Portfolio, templateId = 'mina'): boolean {
+  try {
+    localStorage.setItem(DRAFT_PREFIX + templateId, JSON.stringify(data))
     return true
   } catch {
     return false
   }
 }
 
-export function clearDraft() {
+export function clearDraft(templateId?: string) {
   try {
-    localStorage.removeItem(KEY)
+    if (templateId) localStorage.removeItem(DRAFT_PREFIX + templateId)
+    else {
+      Object.keys(localStorage).forEach((k) => k.startsWith(DRAFT_PREFIX) && localStorage.removeItem(k))
+      localStorage.removeItem(STUDENT_KEY)
+    }
   } catch {
     /* storage is blocked, so there is nothing to clear */
   }
